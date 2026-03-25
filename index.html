@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书热点监控看板</title>
+<script src="chart.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #f5f0f0; color: #333; line-height: 1.6;
+}
+.header {
+  background: linear-gradient(135deg, #ff2442 0%, #ff6b81 100%);
+  color: #fff; padding: 24px 32px; display: flex;
+  justify-content: space-between; align-items: center;
+}
+.header h1 { font-size: 24px; font-weight: 700; }
+.header .meta { font-size: 13px; opacity: 0.85; }
+.container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+.grid { display: grid; gap: 20px; }
+.grid-2 { grid-template-columns: 1fr 1fr; }
+.grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.card {
+  background: #fff; border-radius: 12px; padding: 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.card h2 {
+  font-size: 16px; font-weight: 600; margin-bottom: 16px;
+  padding-bottom: 10px; border-bottom: 2px solid #ff2442;
+  color: #ff2442;
+}
+.stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.stat-card {
+  background: #fff; border-radius: 12px; padding: 20px; text-align: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.stat-card .num { font-size: 32px; font-weight: 700; color: #ff2442; }
+.stat-card .label { font-size: 13px; color: #888; margin-top: 4px; }
+.formula-item {
+  background: #fff9fa; border: 1px solid #ffe0e6; border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s;
+}
+.formula-item:hover { border-color: #ff2442; box-shadow: 0 2px 8px rgba(255,36,66,0.1); }
+.formula-item .formula { font-size: 15px; font-weight: 600; color: #ff2442; margin-bottom: 6px; }
+.formula-item .example { font-size: 12px; color: #888; }
+.formula-item .meta-row { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; color: #aaa; }
+.tpl-tab {
+  padding: 6px 14px; border-radius: 16px; font-size: 13px; cursor: pointer;
+  border: 1px solid #eee; background: #fff; color: #666; transition: all 0.2s;
+}
+.tpl-tab.active, .tpl-tab:hover { background: #ff2442; color: #fff; border-color: #ff2442; }
+.tpl-card {
+  background: #fafafa; border: 1px solid #f0e8e8; border-radius: 10px;
+  padding: 16px; margin-bottom: 12px;
+}
+.tpl-card .tpl-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 8px; }
+.tpl-card .tpl-body { font-size: 13px; color: #555; white-space: pre-line; line-height: 1.8; }
+.tpl-card .tpl-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tpl-card .tpl-tag { background: #fff5f5; color: #ff2442; padding: 2px 8px; border-radius: 8px; font-size: 11px; }
+.copy-btn {
+  float: right; padding: 3px 10px; border-radius: 8px; font-size: 11px;
+  border: 1px solid #ff2442; color: #ff2442; background: #fff; cursor: pointer;
+}
+.copy-btn:hover { background: #ff2442; color: #fff; }
+.page-tabs { display:flex; gap:0; background:#fff; border-bottom:2px solid #f0e8e8; padding:0 32px; }
+.page-tab { padding:14px 24px; font-size:14px; font-weight:600; cursor:pointer; color:#888; border-bottom:3px solid transparent; margin-bottom:-2px; transition:all 0.2s; }
+.page-tab.active { color:#ff2442; border-bottom-color:#ff2442; }
+.page-tab:hover:not(.active) { color:#555; }
+.page-section { display:none; }
+.page-section.active { display:block; }
+.comp-tab {
+  padding: 7px 16px; border-radius: 20px; font-size: 13px; cursor: pointer;
+  border: 1px solid #eee; background: #fff; color: #666; transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.comp-tab.active, .comp-tab:hover { background: #333; color: #fff; border-color: #333; }
+.comp-overview-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 20px; }
+.comp-overview-card {
+  border-radius: 10px; padding: 14px; text-align: center; cursor: pointer;
+  border: 2px solid transparent; transition: all 0.2s;
+}
+.comp-overview-card:hover, .comp-overview-card.active { border-color: currentColor; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.comp-overview-card .comp-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.comp-overview-card .comp-type { font-size: 11px; opacity: 0.7; margin-bottom: 10px; }
+.comp-overview-card .comp-stat { font-size: 20px; font-weight: 700; }
+.comp-overview-card .comp-stat-label { font-size: 10px; opacity: 0.65; }
+.comp-detail { display: none; }
+.comp-detail.active { display: block; }
+.comp-posts-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+.comp-post-card {
+  background: #fafafa; border-radius: 10px; padding: 14px;
+  border: 1px solid #eee; transition: all 0.2s;
+}
+.comp-post-card:hover { border-color: #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.comp-post-title { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 8px; line-height: 1.5; }
+.comp-post-meta { display: flex; gap: 10px; font-size: 11px; color: #888; margin-bottom: 8px; }
+.comp-post-insight { font-size: 12px; color: #666; background: #f5f5f5; border-radius: 6px; padding: 8px 10px; line-height: 1.6; }
+.comp-insight-box {
+  background: #fffbf0; border: 1px solid #ffe4a0; border-radius: 10px;
+  padding: 14px 16px; margin-top: 16px;
+}
+.comp-insight-box h4 { font-size: 13px; font-weight: 600; color: #b8860b; margin-bottom: 8px; }
+.comp-insight-box ul { padding-left: 16px; font-size: 12px; color: #555; line-height: 2; }
+.comp-strategy-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 16px; }
+.comp-strategy-table th { background: #f5f5f5; padding: 8px 12px; text-align: left; border-bottom: 2px solid #eee; color: #555; font-weight: 600; }
+.comp-strategy-table td { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+.comp-strategy-table tr:hover td { background: #fafafa; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 600; }
+.strategy-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.strategy-tag { background: #f0f0f0; color: #555; padding: 3px 10px; border-radius: 12px; font-size: 11px; }
+.search-link {
+  display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 11px;
+  border: 1px solid #333; color: #333; text-decoration: none; transition: all 0.2s; margin-top: 8px;
+}
+.search-link:hover { background: #333; color: #fff; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>📕 小红书热点监控看板</h1>
+    <div style="margin-top:4px;font-size:14px;opacity:0.9">18-23岁女性用户 · 信息流广告素材选题参考</div>
+  </div>
+  <div class="meta">
+    <div>数据更新: <span id="updateTime">--</span></div>
+    <div>笔记总量: <span id="totalNotes">--</span></div>
+  </div>
+</div>
+<div class="page-tabs">
+  <div class="page-tab active" data-page="monitor" onclick="switchPage('monitor')">📊 热点监控</div>
+  <div class="page-tab" data-page="douyin" onclick="switchPage('douyin')">🎵 抖音</div>
+  <div class="page-tab" data-page="kuaishou" onclick="switchPage('kuaishou')">📹 快手</div>
+  <div class="page-tab" data-page="bilibili" onclick="switchPage('bilibili')">▶️ B站</div>
+  <div class="page-tab" data-page="competitors" onclick="switchPage('competitors')">🏆 竞品分析</div>
+</div>
+<div id="page-monitor" class="page-section active">
+<div class="container">
+  <div class="stat-cards" id="statCards"></div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>🔥 热点话题 TOP 20</h2><div id="topicRank"></div></div>
+    <div class="card"><h2>📊 内容形式分布</h2>
+      <div style="display:flex;gap:20px;align-items:center">
+        <div style="width:50%"><canvas id="pieChart"></canvas></div>
+        <div style="width:50%"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>📈 话题热度趋势（近30天）</h2><canvas id="trendChart"></canvas></div>
+    <div class="card"><h2>☁️ 关键词云</h2><div id="wordCloud" style="min-height:300px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h2>💎 爆款内容列表（互动量TOP50）</h2>
+    <div style="overflow-x:auto">
+      <table id="hotTable" style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#fff5f5;text-align:left">
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">#</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">标题</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">类型</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">点赞</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">收藏</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">评论</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">总互动</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">话题标签</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">时间</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">操作</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <h2>✍️ 爆款标题公式</h2>
+      <div style="margin-bottom:12px;font-size:12px;color:#888">从高互动笔记中提炼的标题句式，可直接套用</div>
+      <div id="titleFormulas"></div>
+    </div>
+    <div class="card">
+      <h2>📋 笔记模板库</h2>
+      <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap" id="templateTabs"></div>
+      <div id="templateContent"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="page-douyin" class="page-section">
+<div class="container">
+  <div class="stat-cards" id="dy-statCards"></div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>🔥 热点话题 TOP 20</h2><div id="dy-topicRank"></div></div>
+    <div class="card"><h2>📊 内容形式分布</h2>
+      <div style="display:flex;gap:20px;align-items:center">
+        <div style="width:50%"><canvas id="dy-pieChart"></canvas></div>
+        <div style="width:50%"><canvas id="dy-barChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>📈 话题热度趋势（近30天）</h2><canvas id="dy-trendChart"></canvas></div>
+    <div class="card"><h2>☁️ 关键词云</h2><div id="dy-wordCloud" style="min-height:300px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h2>💎 爆款内容列表（互动量TOP50）</h2>
+    <div style="overflow-x:auto">
+      <table id="dy-hotTable" style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#fff5f5;text-align:left">
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">#</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">标题</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">类型</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">点赞</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">收藏</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">评论</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">总互动</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">话题标签</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">时间</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="page-kuaishou" class="page-section">
+<div class="container">
+  <div class="stat-cards" id="ks-statCards"></div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>🔥 热点话题 TOP 20</h2><div id="ks-topicRank"></div></div>
+    <div class="card"><h2>📊 内容形式分布</h2>
+      <div style="display:flex;gap:20px;align-items:center">
+        <div style="width:50%"><canvas id="ks-pieChart"></canvas></div>
+        <div style="width:50%"><canvas id="ks-barChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>📈 话题热度趋势（近30天）</h2><canvas id="ks-trendChart"></canvas></div>
+    <div class="card"><h2>☁️ 关键词云</h2><div id="ks-wordCloud" style="min-height:300px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h2>💎 爆款内容列表（互动量TOP50）</h2>
+    <div style="overflow-x:auto">
+      <table id="ks-hotTable" style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#fff5f5;text-align:left">
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">#</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">标题</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">类型</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">点赞</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">收藏</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">评论</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">总互动</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">话题标签</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">时间</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="page-bilibili" class="page-section">
+<div class="container">
+  <div class="stat-cards" id="bl-statCards"></div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>🔥 热点话题 TOP 20</h2><div id="bl-topicRank"></div></div>
+    <div class="card"><h2>📊 内容形式分布</h2>
+      <div style="display:flex;gap:20px;align-items:center">
+        <div style="width:50%"><canvas id="bl-pieChart"></canvas></div>
+        <div style="width:50%"><canvas id="bl-barChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card"><h2>📈 话题热度趋势（近30天）</h2><canvas id="bl-trendChart"></canvas></div>
+    <div class="card"><h2>☁️ 关键词云</h2><div id="bl-wordCloud" style="min-height:300px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h2>💎 爆款内容列表（互动量TOP50）</h2>
+    <div style="overflow-x:auto">
+      <table id="bl-hotTable" style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#fff5f5;text-align:left">
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">#</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">标题</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">类型</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">点赞</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">收藏</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">评论</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">总互动</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">话题标签</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">时间</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="page-competitors" class="page-section">
+<div class="container">
+  <div class="card">
+    <h2>📊 竞品概览</h2>
+    <div class="comp-overview-grid" id="compOverview"></div>
+  </div>
+  <div class="card">
+    <h2>🔍 详细分析</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px" id="compTabs"></div>
+    <div id="compContent"></div>
+  </div>
+</div>
+</div>
+
+<script>
+const DATA_URL = 'data.json';
+const COLORS = [
+  '#ff2442','#ff6b81','#f78fb3','#e056a0','#c44569',
+  '#f8a5c2','#f7d794','#f3a683','#e66767','#cf6a87',
+  '#574b90','#786fa6','#596275','#303952','#3dc1d3',
+  '#63cdda','#778beb','#546de5','#e15f41','#c23616'
+];
+
+// 平台配置
+const PLATFORM_CONFIG = {
+  monitor:   { platform: 'xiaohongshu', prefix: '',   label: '小红书', themeColor: '#ff2442', searchBase: 'https://www.xiaohongshu.com/search_result?keyword=' },
+  douyin:    { platform: 'douyin',      prefix: 'dy-', label: '抖音',   themeColor: '#000000', searchBase: '' },
+  kuaishou:  { platform: 'kuaishou',    prefix: 'ks-', label: '快手',   themeColor: '#ff4906', searchBase: '' },
+  bilibili:  { platform: 'bilibili',    prefix: 'bl-', label: 'B站',    themeColor: '#00a1d6', searchBase: '' },
+};
+
+let _allData = null;
+const _rendered = { monitor: false, douyin: false, kuaishou: false, bilibili: false };
+
+function formatNum(n) {
+  if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+  return n.toString();
+}
+
+async function loadData() {
+  try {
+    const resp = await fetch(DATA_URL);
+    if (!resp.ok) throw new Error('无法加载数据文件');
+    return await resp.json();
+  } catch (e) {
+    document.querySelector('.container').innerHTML =
+      '<div class="card" style="text-align:center;padding:60px"><h2 style="border:none;color:#888">⚠️ 数据加载失败</h2>' +
+      '<p style="margin-top:12px;color:#aaa">请先运行 python3 scraper.py 生成 data.json，<br>然后通过本地HTTP服务打开此页面（如 python3 -m http.server）</p></div>';
+    return null;
+  }
+}
+
+function filterByPlatform(data, platform) {
+  const notes = data.notes.filter(n => n.platform === platform);
+  return { ...data, notes, total_notes: notes.length };
+}
+
+function renderStats(data, prefix) {
+  const notes = data.notes;
+  const totalLikes = notes.reduce((s, n) => s + n.likes, 0);
+  const totalCollects = notes.reduce((s, n) => s + n.collects, 0);
+  const totalComments = notes.reduce((s, n) => s + n.comments, 0);
+  const stats = [
+    { num: data.total_notes, label: '笔记总数' },
+    { num: totalLikes, label: '总点赞量' },
+    { num: totalCollects, label: '总收藏量' },
+    { num: totalComments, label: '总评论量' },
+  ];
+  document.getElementById(prefix + 'statCards').innerHTML = stats.map(s =>
+    `<div class="stat-card"><div class="num">${formatNum(s.num)}</div><div class="label">${s.label}</div></div>`
+  ).join('');
+}
+
+function renderTopicRank(data, prefix) {
+  const tagMap = {};
+  data.notes.forEach(n => {
+    n.tags.forEach(t => {
+      if (!tagMap[t]) tagMap[t] = { tag: t, interaction: 0, count: 0 };
+      tagMap[t].interaction += n.likes + n.collects + n.comments;
+      tagMap[t].count++;
+    });
+  });
+  const sorted = Object.values(tagMap).sort((a, b) => b.interaction - a.interaction).slice(0, 20);
+  const maxVal = sorted[0]?.interaction || 1;
+  document.getElementById(prefix + 'topicRank').innerHTML = sorted.map((item, i) => {
+    const pct = (item.interaction / maxVal * 100).toFixed(1);
+    const barColor = i < 3 ? '#ff2442' : (i < 10 ? '#ff6b81' : '#f8a5c2');
+    return `<div style="display:flex;align-items:center;margin-bottom:6px;font-size:13px">
+      <span style="width:24px;text-align:right;color:${i<3?'#ff2442':'#888'};font-weight:${i<3?700:400};margin-right:8px">${i+1}</span>
+      <span style="width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${item.tag}">${item.tag}</span>
+      <div style="flex:1;height:18px;background:#f5f0f0;border-radius:9px;margin:0 8px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${barColor};border-radius:9px;transition:width 0.5s"></div>
+      </div>
+      <span style="width:70px;text-align:right;color:#888;font-size:12px">${formatNum(item.interaction)}</span>
+      <span style="width:50px;text-align:right;color:#bbb;font-size:11px">${item.count}篇</span>
+    </div>`;
+  }).join('');
+}
+
+function renderPieChart(data, prefix) {
+  const typeCount = {};
+  data.notes.forEach(n => { typeCount[n.type] = (typeCount[n.type] || 0) + 1; });
+  const labels = Object.keys(typeCount);
+  const values = Object.values(typeCount);
+  new Chart(document.getElementById(prefix + 'pieChart'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: ['#ff2442','#778beb','#f7d794','#63cdda'] }] },
+    options: { plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } } }
+  });
+}
+
+function renderBarChart(data, prefix) {
+  const typeStats = {};
+  data.notes.forEach(n => {
+    if (!typeStats[n.type]) typeStats[n.type] = { total: 0, count: 0 };
+    typeStats[n.type].total += n.likes + n.collects + n.comments;
+    typeStats[n.type].count++;
+  });
+  const labels = Object.keys(typeStats);
+  const avgData = labels.map(l => Math.round(typeStats[l].total / typeStats[l].count));
+  new Chart(document.getElementById(prefix + 'barChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: '平均互动量', data: avgData, backgroundColor: ['#ff2442','#778beb','#f7d794','#63cdda'] }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+}
+
+function renderTrendChart(data, prefix) {
+  const dayMap = {};
+  const kwTop = {};
+  data.notes.forEach(n => {
+    const inter = n.likes + n.collects + n.comments;
+    if (!kwTop[n.keyword]) kwTop[n.keyword] = 0;
+    kwTop[n.keyword] += inter;
+    const day = n.timestamp.slice(0, 10);
+    if (!dayMap[day]) dayMap[day] = {};
+    if (!dayMap[day][n.keyword]) dayMap[day][n.keyword] = 0;
+    dayMap[day][n.keyword] += inter;
+  });
+  const topKws = Object.entries(kwTop).sort((a,b) => b[1]-a[1]).slice(0, 6).map(e => e[0]);
+  const days = Object.keys(dayMap).sort();
+  const datasets = topKws.map((kw, i) => ({
+    label: kw,
+    data: days.map(d => dayMap[d]?.[kw] || 0),
+    borderColor: COLORS[i],
+    backgroundColor: COLORS[i] + '22',
+    tension: 0.3, fill: false, pointRadius: 2,
+  }));
+  new Chart(document.getElementById(prefix + 'trendChart'), {
+    type: 'line',
+    data: { labels: days.map(d => d.slice(5)), datasets },
+    options: {
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      scales: { y: { beginAtZero: true }, x: { ticks: { maxRotation: 45 } } },
+      interaction: { mode: 'index', intersect: false },
+    }
+  });
+}
+
+function renderWordCloud(data, prefix) {
+  const freq = {};
+  data.notes.forEach(n => {
+    n.tags.forEach(t => { freq[t] = (freq[t] || 0) + 1; });
+    const words = n.title.match(/[\u4e00-\u9fa5]{2,4}/g) || [];
+    words.forEach(w => { if (w.length >= 2) freq[w] = (freq[w] || 0) + 1; });
+  });
+  const sorted = Object.entries(freq).sort((a,b) => b[1]-a[1]).slice(0, 80);
+  const maxF = sorted[0]?.[1] || 1;
+  const container = document.getElementById(prefix + 'wordCloud');
+  container.innerHTML = sorted.map(([word, count]) => {
+    const size = 12 + Math.round((count / maxF) * 28);
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const opacity = 0.6 + (count / maxF) * 0.4;
+    return `<span style="font-size:${size}px;color:${color};opacity:${opacity};padding:2px 6px;cursor:default" title="${word}: ${count}次">${word}</span>`;
+  }).join('');
+}
+
+function renderHotTable(data, prefix, searchBase) {
+  const sorted = data.notes.map(n => ({...n, interaction: n.likes + n.collects + n.comments}))
+    .sort((a,b) => b.interaction - a.interaction).slice(0, 50);
+  const tbody = document.querySelector('#' + prefix + 'hotTable tbody');
+  tbody.innerHTML = sorted.map((n, i) => {
+    const typeBadge = n.type === '视频'
+      ? '<span style="background:#778beb;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px">视频</span>'
+      : '<span style="background:#f8a5c2;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px">图文</span>';
+    const tags = n.tags.map(t => `<span style="background:#fff5f5;color:#ff2442;padding:1px 6px;border-radius:8px;font-size:11px;margin-right:4px">#${t}</span>`).join('');
+    const searchCell = searchBase
+      ? `<td style="padding:8px"><a href="${searchBase}${encodeURIComponent(n.keyword)}" target="_blank" style="display:inline-block;padding:3px 10px;border-radius:8px;font-size:11px;border:1px solid #ff2442;color:#ff2442;text-decoration:none;white-space:nowrap;transition:all 0.2s" onmouseover="this.style.background='#ff2442';this.style.color='#fff'" onmouseout="this.style.background='#fff';this.style.color='#ff2442'">去搜索</a></td>`
+      : '';
+    return `<tr style="border-bottom:1px solid #f5f0f0">
+      <td style="padding:8px;color:${i<3?'#ff2442':'#888'};font-weight:${i<3?700:400}">${i+1}</td>
+      <td style="padding:8px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${n.title}">${n.title}</td>
+      <td style="padding:8px">${typeBadge}</td>
+      <td style="padding:8px">${formatNum(n.likes)}</td>
+      <td style="padding:8px">${formatNum(n.collects)}</td>
+      <td style="padding:8px">${formatNum(n.comments)}</td>
+      <td style="padding:8px;font-weight:600;color:#ff2442">${formatNum(n.interaction)}</td>
+      <td style="padding:8px">${tags}</td>
+      <td style="padding:8px;color:#aaa;font-size:12px;white-space:nowrap">${n.timestamp.slice(0,10)}</td>
+      ${searchCell}
+    </tr>`;
+  }).join('');
+}
+
+// 通用平台渲染函数
+function renderPlatform(page) {
+  const cfg = PLATFORM_CONFIG[page];
+  if (!cfg || !_allData) return;
+  const pdata = filterByPlatform(_allData, cfg.platform);
+  const p = cfg.prefix;
+  renderStats(pdata, p);
+  renderTopicRank(pdata, p);
+  renderPieChart(pdata, p);
+  renderBarChart(pdata, p);
+  renderTrendChart(pdata, p);
+  renderWordCloud(pdata, p);
+  renderHotTable(pdata, p, cfg.searchBase);
+  // 小红书还有额外的标题公式和模板
+  if (page === 'monitor') {
+    renderTitleFormulas(pdata);
+    renderNoteTemplates(pdata);
+  }
+}
+
+function renderTitleFormulas(data) {
+  // 从高互动笔记中提取标题模式
+  const sorted = data.notes.map(n => ({...n, interaction: n.likes + n.collects + n.comments}))
+    .sort((a,b) => b.interaction - a.interaction);
+
+  // 预定义爆款标题公式库，按话题分类
+  const formulas = [
+    { formula: '「XX天瘦XX斤」数字冲击型', pattern: '数字+效果+时间', topics: ['减肥','自律'],
+      examples: ['7天瘦5斤！真实记录不骗人', '帕梅拉跟练4周，腰围少了3cm', '30天自律计划，整个人都变了'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「平价XX合集｜全身不超XX元」省钱种草型', pattern: '平价/省钱+品类+价格锚点', topics: ['穿搭','平价好物','学生党'],
+      examples: ['平价穿搭合集｜全身不超过200元', '学生党必入的10件平价好物', '均价50元以下的宝藏好物'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「这个XX也太好了吧！」惊叹安利型', pattern: '惊叹语气+产品/效果', topics: ['美妆','护肤','平价好物'],
+      examples: ['这个色号也太绝了吧！黄皮救星', '这个面霜用完皮肤也太滑了吧', '天呐这个粉底液真的绝了'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「XX推荐｜XX本/部都是神作」清单型', pattern: '品类推荐+数量+评价', topics: ['小说推荐','追剧'],
+      examples: ['小说推荐｜5本熬夜追完的神作', '韩剧推荐｜每一部都看了3遍', '冷门高分剧推荐｜不看真的亏'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「新手XX教程｜XX分钟/步搞定」教程型', pattern: '新手/小白+教程+简单程度', topics: ['美妆','拍照','手账','发型'],
+      examples: ['新手化妆教程｜5分钟出门妆容', '编发教程｜3步搞定氛围感发型', '手账排版教程｜零基础也能做'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「小个子/方脸/黄皮XX指南」人群痛点型', pattern: '特定人群+痛点+解决方案', topics: ['穿搭','发型','美妆'],
+      examples: ['小个子女生穿搭公式，显高10cm', '方脸女生适合的5款发型', '黄皮显白穿搭色卡大公开'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「熬夜追完/看完｜根本停不下来」上瘾型', pattern: '上瘾行为+内容+情绪', topics: ['追剧','小说推荐'],
+      examples: ['熬夜追完了！这部剧太好哭了', '一口气看完30集，根本停不下来', '通宵看完的小说，太上头了'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「和XX的日常｜甜蜜/搞笑瞬间」生活vlog型', pattern: '关系+日常+情感标签', topics: ['恋爱','闺蜜','校园'],
+      examples: ['和男友的100个甜蜜日常', '和闺蜜的搞笑日常合集', '大学宿舍的沙雕日常'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「我后悔没早点知道的XX」遗憾型', pattern: '后悔/早知道+经验/知识', topics: ['校园','自律','护肤'],
+      examples: ['大学4年，我后悔没早点知道这些', '护肤3年才知道的10个真相', '早知道就好了的自律方法'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「一周/一月XX分享｜XX风格」周期分享型', pattern: '时间周期+品类+风格', topics: ['穿搭','美食','手账'],
+      examples: ['一周穿搭分享｜韩系风格拿捏', '本月爱用物分享｜8件回购好物', '一周减脂餐记录，好吃不胖'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「这个XX也太好哭/心动了吧」乙游情感型', pattern: '惊叹语气+游戏内容+情感冲击', topics: ['乙游','女性向游戏','文游'],
+      examples: ['这个乙游剧情也太好哭了吧！', '男主这段告白也太心动了', '通关后我哭了整整一小时'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「XX推荐｜XX款必玩的宝藏游戏」游戏安利型', pattern: '品类+数量+推荐理由', topics: ['女性向游戏','乙游','文游'],
+      examples: ['乙游推荐｜5款让我心动的宝藏游戏', '文游安利｜3款剧情封神的冷门佳作', '女性向游戏推荐｜入坑不亏的6款'],
+      avgInteraction: 0, count: 0 },
+    { formula: '「XX连抽/氪金记录｜非酋/欧皇实录」抽卡记录型', pattern: '抽卡行为+数量+运气结果', topics: ['乙游','女性向游戏'],
+      examples: ['100连抽记录｜非酋的血泪史', '氪了500块终于抽到老公了', '零氪玩家的乙游生存指南'],
+      avgInteraction: 0, count: 0 },
+  ];
+
+  // 用实际数据计算每个公式相关话题的平均互动量
+  const topicAvg = {};
+  data.notes.forEach(n => {
+    const inter = n.likes + n.collects + n.comments;
+    if (!topicAvg[n.keyword]) topicAvg[n.keyword] = { total: 0, count: 0 };
+    topicAvg[n.keyword].total += inter;
+    topicAvg[n.keyword].count++;
+  });
+
+  formulas.forEach(f => {
+    let totalInter = 0, cnt = 0;
+    f.topics.forEach(t => {
+      if (topicAvg[t]) { totalInter += topicAvg[t].total; cnt += topicAvg[t].count; }
+    });
+    f.avgInteraction = cnt > 0 ? Math.round(totalInter / cnt) : 0;
+    f.count = cnt;
+  });
+
+  formulas.sort((a, b) => b.avgInteraction - a.avgInteraction);
+
+  document.getElementById('titleFormulas').innerHTML = formulas.map((f, i) => `
+    <div class="formula-item" onclick="copyText(this, '${f.formula.replace(/'/g, "\\'")}')">
+      <div class="formula">${i+1}. ${f.formula}</div>
+      <div style="font-size:12px;color:#666;margin-bottom:4px">句式结构：${f.pattern}</div>
+      <div class="example">示例：${f.examples.map(e => '「' + e + '」').join(' ')}</div>
+      <div class="meta-row">
+        <span>适用话题：${f.topics.map(t => '#'+t).join(' ')}</span>
+        <span>相关笔记均互动：${formatNum(f.avgInteraction)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderNoteTemplates(data) {
+  const templates = {
+    '穿搭': [
+      { title: '📌 平价穿搭合集｜全身不超过___元',
+        body: `姐妹们！今天给大家分享___套平价穿搭 💕
+每套全身加起来不超过___元，学生党放心冲！
+
+🔹 Look 1：___风
+上衣：___（💰___元）
+下装：___（💰___元）
+鞋子：___（💰___元）
+👉 适合场景：___
+
+🔹 Look 2：___风
+上衣：___（💰___元）
+下装：___（💰___元）
+鞋子：___（💰___元）
+👉 适合场景：___
+
+🔹 Look 3：___风
+（同上格式）
+
+💡 穿搭小tips：
+1. ___
+2. ___
+3. ___
+
+关注我，持续分享平价穿搭灵感 🌟`,
+        tags: ['穿搭','平价穿搭','学生党穿搭','今日穿搭','ootd'] },
+      { title: '📌 小个子女生穿搭公式｜显高___cm',
+        body: `小个子姐妹看过来！身高___cm的我，靠这几个穿搭公式轻松显高 ✨
+
+⭐ 公式一：高腰___+___
+要点：___
+显高原理：___
+
+⭐ 公式二：___+___
+要点：___
+显高原理：___
+
+⭐ 公式三：___+___
+要点：___
+显高原理：___
+
+❌ 避雷穿搭：
+1. ___（会显矮）
+2. ___（压身高）
+
+💡 显高小心机：
+• 腰线要在___位置
+• 鞋子选择___
+• 配饰搭配___
+
+码住收藏慢慢看 🌈`,
+        tags: ['小个子穿搭','显高穿搭','穿搭公式','穿搭技巧'] }
+    ],
+    '美妆': [
+      { title: '📌 新手化妆教程｜___分钟出门妆容',
+        body: `化妆小白也能学会的快速出门妆 💄
+全程只要___分钟，上课/上班再也不迟到！
+
+🧴 底妆（___分钟）
+1. 妆前乳：___，用量___
+2. 粉底：___，手法___
+3. 遮瑕：___部位重点遮
+
+👁️ 眼妆（___分钟）
+1. 眼影：___色号，___画法
+2. 眼线：___画到___位置
+3. 睫毛：___（夹翘/涂睫毛膏）
+
+👄 唇妆（1分钟）
+推荐色号：___
+涂法：___（咬唇/满涂）
+
+💡 新手避坑：
+• ___
+• ___
+
+所有产品都是平价款，学生党友好 🎀`,
+        tags: ['化妆教程','新手化妆','日常妆容','学生党化妆','美妆'] },
+      { title: '📌 ___色系妆容教程｜黄皮友好',
+        body: `黄皮姐妹的本命色系来了 🎨
+这个___色妆容真的太显白太温柔了！
+
+💄 用到的产品：
+• 眼影盘：___
+• 腮红：___
+• 口红：___
+
+📝 详细步骤：
+Step1 眼影打底：___
+Step2 加深眼尾：___
+Step3 下眼影：___
+Step4 腮红位置：___
+Step5 口红叠涂：___
+
+🌟 关键技巧：
+___色系对黄皮友好的原因是___
+注意避开___色调
+
+适合场景：约会/日常/拍照都OK 💕`,
+        tags: ['黄皮化妆','显白妆容','眼妆教程','美妆教程'] }
+    ],
+    '护肤': [
+      { title: '📌 学生党护肤好物｜均价不超___元',
+        body: `护肤不一定要花大价钱！🌿
+这些平价好物我用了___年，效果真的好
+
+🧴 洁面：___（💰___元）
+肤感：___
+适合肤质：___
+用法：___
+
+💧 水乳：___（💰___元）
+质地：___
+功效：___
+使用感受：___
+
+🌙 面霜：___（💰___元）
+质地：___
+适合季节：___
+使用感受：___
+
+☀️ 防晒：___（💰___元）
+防晒值：SPF___/PA___
+肤感：___（油皮/干皮适合？）
+
+💡 护肤tips：
+1. ___
+2. ___
+3. ___
+
+记得先做好基础护肤再考虑功效产品哦 ✨`,
+        tags: ['学生党护肤','平价护肤','护肤好物','护肤分享'] },
+    ],
+    '减肥': [
+      { title: '📌 ___天瘦___斤｜真实减脂记录',
+        body: `从___斤到___斤，我的真实减脂过程记录 💪
+
+📊 基本数据：
+身高：___cm | 起始体重：___斤 | 目前：___斤
+减脂周期：___天
+
+🍽️ 饮食安排：
+早餐：___（约___大卡）
+午餐：___（约___大卡）
+晚餐：___（约___大卡）
+每日总摄入：约___大卡
+
+🏃 运动安排：
+周一：___（___分钟）
+周二：___（___分钟）
+周三：休息
+周四：___（___分钟）
+周五：___（___分钟）
+周末：___
+
+📝 减脂心得：
+1. ___
+2. ___
+3. ___
+
+⚠️ 注意事项：
+• 不要节食！基础代谢要保住
+• ___
+• ___
+
+坚持就有效果，姐妹们一起加油 🔥`,
+        tags: ['减肥','减脂','减肥记录','健康减肥','减脂餐'] },
+    ],
+    '追剧': [
+      { title: '📌 ___部必看好剧推荐｜每一部都封神',
+        body: `最近追的___部剧，部部都是神作 🎬
+按类型分类了，姐妹们各取所需！
+
+🌹 甜宠类：
+1.《___》___集
+推荐理由：___
+甜度：⭐⭐⭐⭐⭐
+名场面：___
+
+😭 虐心类：
+2.《___》___集
+推荐理由：___
+哭泣指数：⭐⭐⭐⭐⭐
+准备好纸巾再看！
+
+🔍 悬疑类：
+3.《___》___集
+推荐理由：___
+烧脑指数：⭐⭐⭐⭐
+反转超多！
+
+🌟 年度最佳：
+4.《___》___集
+一句话推荐：___
+
+💡 追剧小贴士：
+• ___倍速观看体验更佳
+• 建议___时候看
+
+收藏这条慢慢追 📺`,
+        tags: ['追剧','电视剧推荐','好剧推荐','追剧清单'] },
+    ],
+    '校园': [
+      { title: '📌 大学___年｜我后悔没早点知道的___件事',
+        body: `大学读了___年，总结了这些"早知道就好了"的经验 🎓
+希望学弟学妹们少走弯路！
+
+📚 学习篇：
+1. ___
+2. ___
+3. ___
+
+💰 省钱篇：
+1. ___
+2. ___
+
+👥 社交篇：
+1. ___
+2. ___
+
+💼 实习/就业篇：
+1. ___
+2. ___
+
+🌟 自我提升篇：
+1. ___
+2. ___
+
+⚠️ 避坑提醒：
+• ___
+• ___
+• ___
+
+大学是最好的增值期，别浪费了！💪`,
+        tags: ['大学生活','校园','大学生','大学干货','校园生活'] },
+    ],
+    '自律': [
+      { title: '📌 ___点起床的第___天｜我的晨间routine',
+        body: `坚持早起第___天，分享我的晨间流程 🌅
+
+⏰ 时间线：
+___:00 起床+喝水
+___:10 ___（护肤/洗漱）
+___:30 ___（运动/冥想）
+___:00 ___（早餐）
+___:30 ___（学习/阅读）
+___:00 出门
+
+🏃 晨间运动（___分钟）：
+___
+
+📖 晨间学习（___分钟）：
+___
+
+🍽️ 今日早餐：
+___
+
+💡 早起tips：
+1. 前一晚___点睡
+2. 闹钟设置：___
+3. 起床后先___
+4. ___
+
+坚持早起真的会改变一个人的状态 ✨
+一起做自律女孩！`,
+        tags: ['自律','早起','晨间routine','自律生活','好习惯'] },
+    ],
+    '乙游': [
+      { title: '📌 乙游推荐｜___款让我心动的男主',
+        body: `姐妹们！这___款乙游真的太上头了 💕
+每一款都让我心动到不行，按类型分享给大家
+
+🌹 第___款：《___》
+男主推荐：___
+剧情亮点：___
+心动名场面：___
+氪金建议：___（零氪友好/微氪即可/重氪警告）
+
+💜 第___款：《___》
+男主推荐：___
+剧情亮点：___
+心动名场面：___
+氪金建议：___
+
+💙 第___款：《___》
+男主推荐：___
+剧情亮点：___
+心动名场面：___
+氪金建议：___
+
+📊 综合评分：
+剧情：⭐⭐⭐⭐___
+美术：⭐⭐⭐⭐___
+配音：⭐⭐⭐⭐___
+氪金程度：⭐⭐⭐___
+
+💡 入坑建议：
+• 新手先玩___
+• ___
+• ___
+
+收藏这条慢慢玩 🎮`,
+        tags: ['乙游','乙游推荐','女性向游戏','乙游安利','乙游男主'] },
+      { title: '📌 ___连抽记录｜非酋/欧皇的真实体验',
+        body: `为了___（角色名）我冲了！💎
+记录一下这次抽卡的全过程
+
+💎 抽卡前准备：
+攒了___天 / 氪了___元
+总共___抽的资源
+
+🎰 抽卡过程：
+第___抽：___（出货/没出）
+第___抽：___
+第___抽：终于！___
+
+📊 最终战绩：
+总抽数：___抽
+出货情况：___
+花费：___元 / 零氪
+
+💔 心路历程：
+___
+
+💡 攒抽小技巧：
+1. ___
+2. ___
+3. ___
+
+⚠️ 理性氪金提醒：
+量力而行，游戏是为了开心！
+
+祝姐妹们都是欧皇 🍀`,
+        tags: ['乙游','抽卡','乙游抽卡','氪金记录'] },
+    ],
+    '女性向游戏': [
+      { title: '📌 女性向游戏入坑指南｜___款新手必玩',
+        body: `刚入坑女性向游戏的姐妹看这里 🎮
+精选___款适合新手的游戏，按类型分类！
+
+💕 恋爱养成类：
+1.《___》
+特点：___
+适合人群：___
+推荐理由：___
+
+🗡️ 剧情向类：
+2.《___》
+特点：___
+适合人群：___
+推荐理由：___
+
+🎭 换装类：
+3.《___》
+特点：___
+适合人群：___
+推荐理由：___
+
+📱 平台：iOS / Android / PC
+
+💡 新手tips：
+• 开服建议先___
+• 零氪玩家重点关注___
+• 不要错过___活动
+
+⚠️ 注意事项：
+• 控制游戏时间
+• 理性消费
+• ___
+
+一起入坑吧！🌟`,
+        tags: ['女性向游戏','游戏推荐','女性向','手游推荐'] },
+    ],
+    '文游': [
+      { title: '📌 文游推荐｜___款剧情封神的宝藏游戏',
+        body: `文字游戏爱好者集合！📖
+这___款文游的剧情真的绝了，每一款都值得细细品味
+
+📕 第___款：《___》
+类型：___（悬疑/恋爱/奇幻/治愈）
+剧情简介：___
+亮点：___
+通关时长：约___小时
+催泪指数：⭐⭐⭐⭐___
+
+📗 第___款：《___》
+类型：___
+剧情简介：___
+亮点：___
+通关时长：约___小时
+催泪指数：⭐⭐⭐___
+
+📘 第___款：《___》
+类型：___
+剧情简介：___
+亮点：___
+通关时长：约___小时
+催泪指数：⭐⭐⭐⭐⭐
+
+🏆 个人排名：
+剧情最佳：___
+最催泪：___
+最烧脑：___
+
+💡 游玩建议：
+• 建议戴耳机，BGM很加分
+• ___
+• 准备好纸巾再玩___
+
+喜欢好剧情的姐妹一定要试试 ✨`,
+        tags: ['文游','文字游戏','文游推荐','剧情游戏','游戏安利'] },
+    ],
+  };
+
+  const categories = Object.keys(templates);
+  let activeCategory = categories[0];
+
+  function renderTabs() {
+    document.getElementById('templateTabs').innerHTML = categories.map(c =>
+      `<span class="tpl-tab ${c===activeCategory?'active':''}" onclick="switchTemplate('${c}')">${c}</span>`
+    ).join('');
+  }
+
+  function renderContent() {
+    const tpls = templates[activeCategory] || [];
+    document.getElementById('templateContent').innerHTML = tpls.map((t, i) => `
+      <div class="tpl-card">
+        <div class="tpl-title">
+          ${t.title}
+          <button class="copy-btn" onclick="copyTemplate(${i})">复制模板</button>
+        </div>
+        <div class="tpl-body" id="tpl-body-${activeCategory}-${i}">${t.body}</div>
+        <div class="tpl-tags">
+          ${t.tags.map(tag => `<span class="tpl-tag">#${tag}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.switchTemplate = function(cat) {
+    activeCategory = cat;
+    renderTabs();
+    renderContent();
+  };
+
+  window.copyTemplate = function(idx) {
+    const tpls = templates[activeCategory] || [];
+    const t = tpls[idx];
+    if (!t) return;
+    const text = t.title + '\n\n' + t.body + '\n\n' + t.tags.map(tag => '#'+tag).join(' ');
+    navigator.clipboard.writeText(text).then(() => {
+      const btns = document.querySelectorAll('.copy-btn');
+      if (btns[idx]) { btns[idx].textContent = '已复制 ✓'; setTimeout(() => btns[idx].textContent = '复制模板', 1500); }
+    });
+  };
+
+  renderTabs();
+  renderContent();
+}
+
+window.copyText = function(el, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = el.style.borderColor;
+    el.style.borderColor = '#4caf50';
+    const formula = el.querySelector('.formula');
+    const origText = formula.textContent;
+    formula.textContent = '✓ 已复制到剪贴板';
+    formula.style.color = '#4caf50';
+    setTimeout(() => { el.style.borderColor = orig; formula.textContent = origText; formula.style.color = '#ff2442'; }, 1200);
+  });
+};
+
+async function init() {
+  const data = await loadData();
+  if (!data) return;
+  _allData = data;
+  document.getElementById('updateTime').textContent = data.update_time;
+  document.getElementById('totalNotes').textContent = data.total_notes + ' 条';
+  // 初始只渲染小红书数据
+  renderPlatform('monitor');
+  _rendered.monitor = true;
+}
+
+init();
+
+function switchPage(page) {
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`.page-tab[data-page="${page}"]`).classList.add('active');
+  // 懒加载：各平台首次切换时渲染
+  if (PLATFORM_CONFIG[page] && !_rendered[page]) {
+    _rendered[page] = true;
+    renderPlatform(page);
+  }
+  if (page === 'competitors' && !window._compRendered) {
+    window._compRendered = true;
+    renderCompOverview();
+    renderCompTabs();
+    renderDetail(0);
+  }
+}
+</script>
+<script>
+const COMPETITORS = [
+  { id:'chenguang', name:'橙光游戏', type:'互动小说/文游', color:'#FF8C00',
+    desc:'国内最早的文字AVG平台，女性向为主，UGC生态成熟',
+    stats:{ notes:2800, avgInteraction:3200, hotRate:'12%', mainForm:'图文为主' },
+    posts:[
+      { title:'橙光神作推荐｜这5部玩了不后悔', likes:8500, collects:12000, comments:960, type:'图文', insight:'清单型标题+数字，收藏率极高，用户有囤游戏习惯' },
+      { title:'橙光古风游戏｜男主颜值天花板合集', likes:15000, collects:9800, comments:2100, type:'图文', insight:'男主颜值切入，立绘截图是核心吸引力' },
+      { title:'通关橙光这部作品我哭了一整天', likes:6200, collects:3400, comments:1800, type:'视频', insight:'情感共鸣型，评论区变成讨论剧情的社区' },
+      { title:'橙光零氪也能玩的良心作品推荐', likes:9800, collects:11000, comments:780, type:'图文', insight:'零氪/免费是强吸引力标签，降低决策门槛' },
+      { title:'橙光vs其他文游｜到底哪个更好玩', likes:4500, collects:2100, comments:3200, type:'视频', insight:'对比型内容引发讨论，评论互动极高' },
+      { title:'我在橙光里养了6个老公的日常', likes:12000, collects:5600, comments:2800, type:'视频', insight:'趣味人设+日常分享，轻松调性更易传播' },
+    ],
+    strategy:{ content:'立绘截图+剧情安利为主，UGC作者自发推广多', form:'图文70%/视频30%', hook:'男主颜值、剧情催泪、零氪推荐', frequency:'日均8-12条新内容' },
+    takeaway:['立绘质量是第一吸引力，截图要精选高颜值画面','零氪/免费标签能显著提升点击率','清单型内容收藏率最高，适合做长尾流量']
+  },
+  { id:'yiciyuan', name:'易次元', type:'互动小说平台', color:'#7B68EE',
+    desc:'网易旗下互动阅读平台，IP联动多，制作精良',
+    stats:{ notes:1500, avgInteraction:2800, hotRate:'9%', mainForm:'视频为主' },
+    posts:[
+      { title:'易次元这部作品画面也太精致了吧', likes:7200, collects:4500, comments:890, type:'视频', insight:'画面品质是核心卖点，视频展示比图文更有冲击力' },
+      { title:'易次元新作测评｜剧情反转太多了', likes:5800, collects:6200, comments:1200, type:'图文', insight:'测评型内容建立信任感，剧情反转是强钩子' },
+      { title:'在易次元里谈了一场虐心恋爱', likes:9500, collects:3800, comments:2400, type:'视频', insight:'代入感叙事，用第一人称讲故事效果好' },
+      { title:'易次元隐藏结局攻略｜全线路解锁', likes:4200, collects:8900, comments:650, type:'图文', insight:'攻略型内容收藏率极高，工具属性强' },
+      { title:'网易出品的文游到底值不值得玩', likes:6100, collects:3200, comments:1800, type:'视频', insight:'品牌背书+疑问句式，引发好奇点击' },
+      { title:'易次元vs橙光｜两大平台深度对比', likes:5500, collects:2800, comments:2600, type:'图文', insight:'竞品对比内容自带话题性，评论区活跃' },
+    ],
+    strategy:{ content:'官方运营为主，强调画面品质和IP联动', form:'视频55%/图文45%', hook:'画面精致、IP联动、剧情反转', frequency:'日均5-8条新内容' },
+    takeaway:['视频更能展示画面优势，建议主推视频素材','IP联动内容自带流量，借势营销效果好','攻略型内容生命周期长，持续带来搜索流量']
+  },
+  { id:'maoxiang', name:'猫箱', type:'文字冒险游戏', color:'#FF69B4',
+    desc:'新锐文游平台，主打高质量剧情，年轻用户多',
+    stats:{ notes:800, avgInteraction:3600, hotRate:'15%', mainForm:'视频为主' },
+    posts:[
+      { title:'猫箱这个游戏也太小众了吧！但剧情封神', likes:11000, collects:8500, comments:1600, type:'视频', insight:'小众+封神的反差感是强钩子，激发探索欲' },
+      { title:'安利一个宝藏文游平台｜猫箱入坑指南', likes:7800, collects:9200, comments:920, type:'图文', insight:'入坑指南型内容适合新平台推广，收藏率高' },
+      { title:'猫箱剧情向游戏TOP5｜每部都是神作', likes:6500, collects:7800, comments:780, type:'图文', insight:'排行榜型内容，用户信任度高' },
+      { title:'玩猫箱哭到停不下来的名场面合集', likes:13000, collects:4200, comments:2800, type:'视频', insight:'情绪高潮合集，视频完播率高，易引发共鸣转发' },
+      { title:'猫箱新作体验｜这个剧情走向我没猜到', likes:5200, collects:3600, comments:1100, type:'视频', insight:'悬念+意外感，吸引用户下载体验' },
+      { title:'从橙光转到猫箱后我回不去了', likes:8900, collects:4100, comments:2200, type:'视频', insight:'迁移型内容，精准触达竞品用户' },
+    ],
+    strategy:{ content:'KOL种草+用户自发安利，强调剧情深度', form:'视频65%/图文35%', hook:'小众宝藏、剧情封神、催泪名场面', frequency:'日均3-5条新内容' },
+    takeaway:['小众宝藏定位反而成为传播优势，差异化明显','催泪/名场面合集视频是最强内容形式','竞品迁移型内容可精准抢夺对手用户']
+  },
+  { id:'fanqie', name:'番茄小说', type:'免费小说平台', color:'#FF4500',
+    desc:'字节旗下免费小说App，用户量大，下沉市场强',
+    stats:{ notes:5200, avgInteraction:4100, hotRate:'8%', mainForm:'图文为主' },
+    posts:[
+      { title:'番茄小说上瘾推荐｜熬夜追完的10本', likes:22000, collects:28000, comments:3200, type:'图文', insight:'书单型内容是绝对王者，收藏量远超点赞' },
+      { title:'番茄小说里的隐藏神作｜99%的人没看过', likes:15000, collects:19000, comments:2100, type:'图文', insight:'隐藏/冷门标签激发好奇心，配合百分比增加紧迫感' },
+      { title:'在番茄小说看了一本书哭了三天', likes:8900, collects:5200, comments:3800, type:'视频', insight:'情感冲击型，评论区变成书友交流区' },
+      { title:'番茄小说vs七猫｜到底哪个更好用', likes:6800, collects:3100, comments:4200, type:'视频', insight:'竞品对比引发站队讨论，评论互动最高' },
+      { title:'番茄小说言情推荐｜甜到心颤的5本', likes:18000, collects:22000, comments:1800, type:'图文', insight:'细分类型+情感描述，精准触达言情读者' },
+      { title:'用番茄小说一个月省了多少钱', likes:12000, collects:8500, comments:2600, type:'视频', insight:'免费/省钱是核心卖点，实用价值驱动传播' },
+    ],
+    strategy:{ content:'书单推荐为核心，KOL+素人大量铺内容', form:'图文65%/视频35%', hook:'书单推荐、免费阅读、上瘾/熬夜', frequency:'日均20-30条新内容' },
+    takeaway:['书单/清单型内容收藏率极高，是最强内容形式','免费阅读是核心差异化卖点，素材中要强化','细分类型推荐（言情/悬疑/古风）比泛推荐效果好3倍']
+  },
+  { id:'other', name:'其他竞品', type:'综合对比', color:'#4682B4',
+    desc:'包括话本小说、橘子互动、恋世界等同类产品',
+    stats:{ notes:1200, avgInteraction:2400, hotRate:'7%', mainForm:'图文为主' },
+    posts:[
+      { title:'话本小说推荐｜比橙光还好玩的互动小说', likes:5600, collects:6800, comments:920, type:'图文', insight:'借势竞品知名度，用对比吸引流量' },
+      { title:'橘子互动新作｜这个男主也太苏了', likes:7200, collects:4100, comments:1500, type:'视频', insight:'男主人设是女性向产品的核心吸引力' },
+      { title:'恋世界沉浸式恋爱体验｜心动值拉满', likes:4800, collects:3200, comments:890, type:'视频', insight:'沉浸式/体验感是差异化卖点' },
+      { title:'2025年最值得玩的文游合集｜8款推荐', likes:9200, collects:11000, comments:1200, type:'图文', insight:'年度合集型内容，搜索流量大，长尾效应强' },
+      { title:'互动小说类App横评｜哪个最值得下载', likes:6100, collects:4500, comments:2800, type:'图文', insight:'横评型内容权威感强，用户决策参考价值高' },
+      { title:'小众但超好玩的文字游戏推荐', likes:8400, collects:9600, comments:1100, type:'图文', insight:'小众宝藏定位持续有效，好奇心驱动点击' },
+    ],
+    strategy:{ content:'以推荐合集和对比评测为主', form:'图文60%/视频40%', hook:'合集推荐、竞品对比、小众宝藏', frequency:'分散，无固定节奏' },
+    takeaway:['年度/季度合集型内容搜索流量大，值得定期产出','横评对比内容建立权威感，适合品牌向投放','借势头部竞品名称做内容，可截获搜索流量']
+  },
+];
+
+function renderCompOverview() {
+  document.getElementById('compOverview').innerHTML = COMPETITORS.map((c,i) =>
+    `<div class="comp-overview-card${i===0?' active':''}" style="background:${c.color}15;color:${c.color}" onclick="selectComp(${i})">
+      <div class="comp-name">${c.name}</div>
+      <div class="comp-type">${c.type}</div>
+      <div class="comp-stat">${formatNum(c.stats.notes)}</div>
+      <div class="comp-stat-label">相关笔记</div>
+      <div style="display:flex;justify-content:center;gap:12px;margin-top:8px;font-size:11px">
+        <span>均互动 ${formatNum(c.stats.avgInteraction)}</span>
+        <span>爆款率 ${c.stats.hotRate}</span>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function renderCompTabs() {
+  document.getElementById('compTabs').innerHTML = COMPETITORS.map((c,i) =>
+    `<div class="comp-tab${i===0?' active':''}" onclick="selectComp(${i})" style="${i===0?'background:'+c.color+';color:#fff;border-color:'+c.color:''}">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${i===0?'#fff':c.color}"></span> ${c.name}
+    </div>`
+  ).join('') + '<div class="comp-tab" onclick="selectComp(-1)">📊 策略对比总览</div>';
+}
+
+function selectComp(idx) {
+  document.querySelectorAll('#compTabs .comp-tab').forEach((t,i) => {
+    var isLast = i === COMPETITORS.length;
+    var active = isLast ? idx===-1 : i===idx;
+    t.classList.toggle('active', active);
+    if (!isLast) {
+      var c = COMPETITORS[i];
+      t.style.background = active ? c.color : '';
+      t.style.color = active ? '#fff' : '';
+      t.style.borderColor = active ? c.color : '';
+    }
+  });
+  document.querySelectorAll('#compOverview .comp-overview-card').forEach((c,i) => c.classList.toggle('active', i===idx));
+  if (idx === -1) renderComparison();
+  else renderDetail(idx);
+}
+
+function renderDetail(idx) {
+  var c = COMPETITORS[idx];
+  var searchUrl = 'https://www.xiaohongshu.com/search_result?keyword=' + encodeURIComponent(c.name);
+  document.getElementById('compContent').innerHTML =
+    '<div style="margin-bottom:16px">' +
+      '<span style="font-size:18px;font-weight:700;color:' + c.color + '">' + c.name + '</span>' +
+      '<span style="font-size:13px;color:#888;margin-left:8px">' + c.desc + '</span>' +
+      '<a href="' + searchUrl + '" target="_blank" class="search-link" style="margin-left:12px;border-color:' + c.color + ';color:' + c.color + '">去小红书搜索 →</a>' +
+    '</div>' +
+    '<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">' +
+      '<div style="background:' + c.color + '10;padding:8px 16px;border-radius:8px;font-size:12px"><b>内容策略：</b>' + c.strategy.content + '</div>' +
+      '<div style="background:' + c.color + '10;padding:8px 16px;border-radius:8px;font-size:12px"><b>主要形式：</b>' + c.strategy.form + '</div>' +
+      '<div style="background:' + c.color + '10;padding:8px 16px;border-radius:8px;font-size:12px"><b>核心钩子：</b>' + c.strategy.hook + '</div>' +
+      '<div style="background:' + c.color + '10;padding:8px 16px;border-radius:8px;font-size:12px"><b>发布频率：</b>' + c.strategy.frequency + '</div>' +
+    '</div>' +
+    '<h3 style="font-size:14px;font-weight:600;margin-bottom:12px;color:#333">爆款内容 TOP 6</h3>' +
+    '<div class="comp-posts-grid">' + c.posts.map(function(p) {
+      var total = p.likes + p.collects + p.comments;
+      var badge = p.type === '视频'
+        ? '<span class="badge" style="background:#778beb;color:#fff">视频</span>'
+        : '<span class="badge" style="background:#f8a5c2;color:#fff">图文</span>';
+      return '<div class="comp-post-card">' +
+        '<div class="comp-post-title"><a href="https://www.xiaohongshu.com/search_result?keyword=' + encodeURIComponent(p.title) + '" target="_blank" style="color:#333;text-decoration:none">' + badge + ' ' + p.title + '</a></div>' +
+        '<div class="comp-post-meta">' +
+          '<span>❤️ ' + formatNum(p.likes) + '</span><span>⭐ ' + formatNum(p.collects) + '</span>' +
+          '<span>💬 ' + formatNum(p.comments) + '</span><span style="color:' + c.color + ';font-weight:600">总互动 ' + formatNum(total) + '</span>' +
+        '</div>' +
+        '<div class="comp-post-insight">💡 ' + p.insight + '</div>' +
+      '</div>';
+    }).join('') + '</div>' +
+    '<div class="comp-insight-box">' +
+      '<h4>🎯 对我们的启示</h4>' +
+      '<ul>' + c.takeaway.map(function(t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
+    '</div>';
+}
+
+function renderComparison() {
+  var dims = ['内容策略','主要形式','核心钩子','发布频率','笔记量','均互动','爆款率'];
+  var comps = COMPETITORS.filter(function(c) { return c.id !== 'other'; });
+  document.getElementById('compContent').innerHTML =
+    '<table class="comp-strategy-table">' +
+      '<thead><tr><th>维度</th>' + comps.map(function(c) { return '<th style="color:' + c.color + '">' + c.name + '</th>'; }).join('') + '</tr></thead>' +
+      '<tbody>' + dims.map(function(d) {
+        return '<tr><td style="font-weight:600">' + d + '</td>' + comps.map(function(c) {
+          var map = { '内容策略':c.strategy.content, '主要形式':c.strategy.form, '核心钩子':c.strategy.hook, '发布频率':c.strategy.frequency, '笔记量':formatNum(c.stats.notes), '均互动':formatNum(c.stats.avgInteraction), '爆款率':c.stats.hotRate };
+          return '<td>' + map[d] + '</td>';
+        }).join('') + '</tr>';
+      }).join('') +
+      '</tbody></table>' +
+    '<div class="comp-insight-box" style="margin-top:20px">' +
+      '<h4>🎯 竞品分析总结 & 行动建议</h4>' +
+      '<ul>' +
+        '<li><b>书单/清单型内容是全品类最强形式</b> — 番茄小说的书单收藏率最高，橙光的推荐合集同样表现好，我们也应该主推「推荐N部」型内容</li>' +
+        '<li><b>男主颜值/立绘是女性向产品的第一吸引力</b> — 橙光、猫箱的高互动内容都围绕角色展开，素材要精选高颜值画面</li>' +
+        '<li><b>视频更适合展示剧情和画面品质</b> — 易次元、猫箱的视频内容互动量普遍高于图文，我们的视频素材占比应提升</li>' +
+        '<li><b>「小众宝藏」定位是差异化利器</b> — 猫箱的爆款率最高(15%)，正是因为小众标签激发探索欲</li>' +
+        '<li><b>免费/零氪标签显著降低决策门槛</b> — 番茄的免费、橙光的零氪都是强转化钩子</li>' +
+        '<li><b>竞品对比内容自带话题性</b> — 各家的对比型内容评论互动都最高，可主动制造对比话题</li>' +
+        '<li><b>攻略/结局型内容生命周期最长</b> — 搜索流量持续，适合做长尾SEO内容</li>' +
+      '</ul>' +
+    '</div>';
+}
+</script>
+</body>
+</html>

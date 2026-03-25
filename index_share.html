@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>小红书热点监控看板</title>
+<title>全渠道热点监控看板</title>
 <script>/**
  * Skipped minification because the original files appears to be already minified.
  * Original file: /npm/chart.js@4.4.1/dist/chart.umd.js
@@ -32,11 +32,13 @@ body {
   background: #f5f0f0; color: #333; line-height: 1.6;
 }
 .header {
-  background: linear-gradient(135deg, #ff2442 0%, #ff6b81 100%);
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
   color: #fff; padding: 24px 32px; display: flex;
   justify-content: space-between; align-items: center;
 }
 .header h1 { font-size: 24px; font-weight: 700; }
+.header .platform-icons { display: flex; gap: 8px; margin-top: 6px; }
+.header .platform-icon { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
 .header .meta { font-size: 13px; opacity: 0.85; }
 .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
 .grid { display: grid; gap: 20px; }
@@ -96,7 +98,7 @@ body {
   display: inline-flex; align-items: center; gap: 6px;
 }
 .comp-tab.active, .comp-tab:hover { background: #333; color: #fff; border-color: #333; }
-.comp-overview-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 20px; }
+.comp-overview-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
 .comp-overview-card {
   border-radius: 10px; padding: 14px; text-align: center; cursor: pointer;
   border: 2px solid transparent; transition: all 0.2s;
@@ -140,8 +142,14 @@ body {
 <body>
 <div class="header">
   <div>
-    <h1>📕 小红书热点监控看板</h1>
-    <div style="margin-top:4px;font-size:14px;opacity:0.9">18-23岁女性用户 · 信息流广告素材选题参考</div>
+    <h1>📊 全渠道热点监控看板</h1>
+    <div style="margin-top:4px;font-size:14px;opacity:0.9">多平台热点追踪 · 信息流广告素材选题参考</div>
+    <div class="platform-icons">
+      <span class="platform-icon" style="background:#ff2442">📕 小红书</span>
+      <span class="platform-icon" style="background:#111">🎵 抖音</span>
+      <span class="platform-icon" style="background:#ff4906">📹 快手</span>
+      <span class="platform-icon" style="background:#00a1d6">▶️ B站</span>
+    </div>
   </div>
   <div class="meta">
     <div>数据更新: <span id="updateTime">--</span></div>
@@ -239,6 +247,7 @@ body {
             <th style="padding:10px 8px;border-bottom:1px solid #eee">总互动</th>
             <th style="padding:10px 8px;border-bottom:1px solid #eee">话题标签</th>
             <th style="padding:10px 8px;border-bottom:1px solid #eee">时间</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">操作</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -279,6 +288,7 @@ body {
             <th style="padding:10px 8px;border-bottom:1px solid #eee">总互动</th>
             <th style="padding:10px 8px;border-bottom:1px solid #eee">话题标签</th>
             <th style="padding:10px 8px;border-bottom:1px solid #eee">时间</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">操作</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -319,6 +329,7 @@ body {
             <th style="padding:10px 8px;border-bottom:1px solid #eee">总互动</th>
             <th style="padding:10px 8px;border-bottom:1px solid #eee">话题标签</th>
             <th style="padding:10px 8px;border-bottom:1px solid #eee">时间</th>
+            <th style="padding:10px 8px;border-bottom:1px solid #eee">操作</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -20296,10 +20307,10 @@ const COLORS = [
 
 // 平台配置
 const PLATFORM_CONFIG = {
-  monitor:   { platform: 'xiaohongshu', prefix: '',   label: '小红书', themeColor: '#ff2442', searchBase: 'https://www.xiaohongshu.com/search_result?keyword=' },
-  douyin:    { platform: 'douyin',      prefix: 'dy-', label: '抖音',   themeColor: '#000000', searchBase: '' },
-  kuaishou:  { platform: 'kuaishou',    prefix: 'ks-', label: '快手',   themeColor: '#ff4906', searchBase: '' },
-  bilibili:  { platform: 'bilibili',    prefix: 'bl-', label: 'B站',    themeColor: '#00a1d6', searchBase: '' },
+  monitor:   { platform: 'xiaohongshu', prefix: '',    label: '小红书', themeColor: '#ff2442', lightBg: '#fff5f5', searchBase: 'https://www.xiaohongshu.com/search_result?keyword=' },
+  douyin:    { platform: 'douyin',      prefix: 'dy-', label: '抖音',   themeColor: '#111111', lightBg: '#f5f5f5', searchBase: 'https://www.douyin.com/search/' },
+  kuaishou:  { platform: 'kuaishou',    prefix: 'ks-', label: '快手',   themeColor: '#ff4906', lightBg: '#fff5f0', searchBase: 'https://www.kuaishou.com/search/video?searchKey=' },
+  bilibili:  { platform: 'bilibili',    prefix: 'bl-', label: 'B站',    themeColor: '#00a1d6', lightBg: '#f0f8ff', searchBase: 'https://search.bilibili.com/all?keyword=' },
 };
 
 let _allData = null;
@@ -20318,7 +20329,7 @@ function filterByPlatform(data, platform) {
   return { ...data, notes, total_notes: notes.length };
 }
 
-function renderStats(data, prefix) {
+function renderStats(data, prefix, themeColor) {
   const notes = data.notes;
   const totalLikes = notes.reduce((s, n) => s + n.likes, 0);
   const totalCollects = notes.reduce((s, n) => s + n.collects, 0);
@@ -20330,11 +20341,11 @@ function renderStats(data, prefix) {
     { num: totalComments, label: '总评论量' },
   ];
   document.getElementById(prefix + 'statCards').innerHTML = stats.map(s =>
-    `<div class="stat-card"><div class="num">${formatNum(s.num)}</div><div class="label">${s.label}</div></div>`
+    `<div class="stat-card"><div class="num" style="color:${themeColor}">${formatNum(s.num)}</div><div class="label">${s.label}</div></div>`
   ).join('');
 }
 
-function renderTopicRank(data, prefix) {
+function renderTopicRank(data, prefix, themeColor) {
   const tagMap = {};
   data.notes.forEach(n => {
     n.tags.forEach(t => {
@@ -20347,9 +20358,9 @@ function renderTopicRank(data, prefix) {
   const maxVal = sorted[0]?.interaction || 1;
   document.getElementById(prefix + 'topicRank').innerHTML = sorted.map((item, i) => {
     const pct = (item.interaction / maxVal * 100).toFixed(1);
-    const barColor = i < 3 ? '#ff2442' : (i < 10 ? '#ff6b81' : '#f8a5c2');
+    const barColor = i < 3 ? themeColor : (i < 10 ? themeColor + 'aa' : themeColor + '55');
     return `<div style="display:flex;align-items:center;margin-bottom:6px;font-size:13px">
-      <span style="width:24px;text-align:right;color:${i<3?'#ff2442':'#888'};font-weight:${i<3?700:400};margin-right:8px">${i+1}</span>
+      <span style="width:24px;text-align:right;color:${i<3?themeColor:'#888'};font-weight:${i<3?700:400};margin-right:8px">${i+1}</span>
       <span style="width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${item.tag}">${item.tag}</span>
       <div style="flex:1;height:18px;background:#f5f0f0;border-radius:9px;margin:0 8px;overflow:hidden">
         <div style="height:100%;width:${pct}%;background:${barColor};border-radius:9px;transition:width 0.5s"></div>
@@ -20360,19 +20371,19 @@ function renderTopicRank(data, prefix) {
   }).join('');
 }
 
-function renderPieChart(data, prefix) {
+function renderPieChart(data, prefix, themeColor) {
   const typeCount = {};
   data.notes.forEach(n => { typeCount[n.type] = (typeCount[n.type] || 0) + 1; });
   const labels = Object.keys(typeCount);
   const values = Object.values(typeCount);
   new Chart(document.getElementById(prefix + 'pieChart'), {
     type: 'doughnut',
-    data: { labels, datasets: [{ data: values, backgroundColor: ['#ff2442','#778beb','#f7d794','#63cdda'] }] },
+    data: { labels, datasets: [{ data: values, backgroundColor: [themeColor, themeColor+'88', '#f7d794','#63cdda'] }] },
     options: { plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } } }
   });
 }
 
-function renderBarChart(data, prefix) {
+function renderBarChart(data, prefix, themeColor) {
   const typeStats = {};
   data.notes.forEach(n => {
     if (!typeStats[n.type]) typeStats[n.type] = { total: 0, count: 0 };
@@ -20383,7 +20394,7 @@ function renderBarChart(data, prefix) {
   const avgData = labels.map(l => Math.round(typeStats[l].total / typeStats[l].count));
   new Chart(document.getElementById(prefix + 'barChart'), {
     type: 'bar',
-    data: { labels, datasets: [{ label: '平均互动量', data: avgData, backgroundColor: ['#ff2442','#778beb','#f7d794','#63cdda'] }] },
+    data: { labels, datasets: [{ label: '平均互动量', data: avgData, backgroundColor: [themeColor, themeColor+'88', '#f7d794','#63cdda'] }] },
     options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
   });
 }
@@ -20438,7 +20449,7 @@ function renderWordCloud(data, prefix) {
   }).join('');
 }
 
-function renderHotTable(data, prefix, searchBase) {
+function renderHotTable(data, prefix, searchBase, themeColor) {
   const sorted = data.notes.map(n => ({...n, interaction: n.likes + n.collects + n.comments}))
     .sort((a,b) => b.interaction - a.interaction).slice(0, 50);
   const tbody = document.querySelector('#' + prefix + 'hotTable tbody');
@@ -20446,18 +20457,16 @@ function renderHotTable(data, prefix, searchBase) {
     const typeBadge = n.type === '视频'
       ? '<span style="background:#778beb;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px">视频</span>'
       : '<span style="background:#f8a5c2;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px">图文</span>';
-    const tags = n.tags.map(t => `<span style="background:#fff5f5;color:#ff2442;padding:1px 6px;border-radius:8px;font-size:11px;margin-right:4px">#${t}</span>`).join('');
-    const searchCell = searchBase
-      ? `<td style="padding:8px"><a href="${searchBase}${encodeURIComponent(n.keyword)}" target="_blank" style="display:inline-block;padding:3px 10px;border-radius:8px;font-size:11px;border:1px solid #ff2442;color:#ff2442;text-decoration:none;white-space:nowrap;transition:all 0.2s" onmouseover="this.style.background='#ff2442';this.style.color='#fff'" onmouseout="this.style.background='#fff';this.style.color='#ff2442'">去搜索</a></td>`
-      : '';
+    const tags = n.tags.map(t => `<span style="background:${themeColor}11;color:${themeColor};padding:1px 6px;border-radius:8px;font-size:11px;margin-right:4px">#${t}</span>`).join('');
+    const searchCell = `<td style="padding:8px"><a href="${searchBase}${encodeURIComponent(n.keyword)}" target="_blank" style="display:inline-block;padding:3px 10px;border-radius:8px;font-size:11px;border:1px solid ${themeColor};color:${themeColor};text-decoration:none;white-space:nowrap;transition:all 0.2s" onmouseover="this.style.background='${themeColor}';this.style.color='#fff'" onmouseout="this.style.background='#fff';this.style.color='${themeColor}'">去搜索</a></td>`;
     return `<tr style="border-bottom:1px solid #f5f0f0">
-      <td style="padding:8px;color:${i<3?'#ff2442':'#888'};font-weight:${i<3?700:400}">${i+1}</td>
+      <td style="padding:8px;color:${i<3?themeColor:'#888'};font-weight:${i<3?700:400}">${i+1}</td>
       <td style="padding:8px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${n.title}">${n.title}</td>
       <td style="padding:8px">${typeBadge}</td>
       <td style="padding:8px">${formatNum(n.likes)}</td>
       <td style="padding:8px">${formatNum(n.collects)}</td>
       <td style="padding:8px">${formatNum(n.comments)}</td>
-      <td style="padding:8px;font-weight:600;color:#ff2442">${formatNum(n.interaction)}</td>
+      <td style="padding:8px;font-weight:600;color:${themeColor}">${formatNum(n.interaction)}</td>
       <td style="padding:8px">${tags}</td>
       <td style="padding:8px;color:#aaa;font-size:12px;white-space:nowrap">${n.timestamp.slice(0,10)}</td>
       ${searchCell}
@@ -20471,13 +20480,20 @@ function renderPlatform(page) {
   if (!cfg || !_allData) return;
   const pdata = filterByPlatform(_allData, cfg.platform);
   const p = cfg.prefix;
-  renderStats(pdata, p);
-  renderTopicRank(pdata, p);
-  renderPieChart(pdata, p);
-  renderBarChart(pdata, p);
+  const tc = cfg.themeColor;
+  // 应用主题色到 card h2
+  const section = document.getElementById('page-' + page);
+  section.querySelectorAll('.card h2').forEach(h2 => {
+    h2.style.borderBottomColor = tc;
+    h2.style.color = tc;
+  });
+  renderStats(pdata, p, tc);
+  renderTopicRank(pdata, p, tc);
+  renderPieChart(pdata, p, tc);
+  renderBarChart(pdata, p, tc);
   renderTrendChart(pdata, p);
   renderWordCloud(pdata, p);
-  renderHotTable(pdata, p, cfg.searchBase);
+  renderHotTable(pdata, p, cfg.searchBase, tc);
   // 小红书还有额外的标题公式和模板
   if (page === 'monitor') {
     renderTitleFormulas(pdata);
@@ -21144,6 +21160,48 @@ const COMPETITORS = [
     strategy:{ content:'以推荐合集和对比评测为主', form:'图文60%/视频40%', hook:'合集推荐、竞品对比、小众宝藏', frequency:'分散，无固定节奏' },
     takeaway:['年度/季度合集型内容搜索流量大，值得定期产出','横评对比内容建立权威感，适合品牌向投放','借势头部竞品名称做内容，可截获搜索流量']
   },
+  { id:'douyin', name:'抖音', type:'短视频平台', color:'#111111',
+    desc:'字节跳动旗下短视频平台，用户量最大，算法推荐精准',
+    stats:{ notes:8500, avgInteraction:12000, hotRate:'18%', mainForm:'视频为主' },
+    posts:[
+      { title:'3秒变装挑战｜看到最后被惊艳到了', likes:520000, collects:85000, comments:32000, type:'视频', insight:'变装类内容完播率极高，3秒悬念钩子是核心' },
+      { title:'这条街5家美食全测评｜人均不超50元', likes:280000, collects:150000, comments:18000, type:'视频', insight:'美食探店类收藏率高，价格标签降低决策成本' },
+      { title:'笑了10遍还想笑的沙雕日常合集', likes:450000, collects:42000, comments:28000, type:'视频', insight:'搞笑合集转发率极高，适合做品牌软植入' },
+      { title:'全网最火舞蹈挑战！5秒学会', likes:380000, collects:65000, comments:45000, type:'视频', insight:'挑战类内容参与感强，UGC二创带来裂变传播' },
+      { title:'独居女孩的一天vlog｜治愈系', likes:180000, collects:120000, comments:15000, type:'视频', insight:'生活记录类粘性高，适合长线IP打造' },
+      { title:'这个冷知识99%的人不知道', likes:320000, collects:95000, comments:22000, type:'视频', insight:'数字+好奇心标题套路稳定有效，知识类完播率高' },
+    ],
+    strategy:{ content:'短视频为王，强节奏感+视觉冲击是核心', form:'视频95%/图文5%', hook:'变装、挑战、搞笑、美食探店', frequency:'日均50-100条爆款' },
+    takeaway:['短视频前3秒是生死线，必须有强钩子','挑战类内容UGC裂变效果最好，适合做话题营销','美食/探店类收藏率极高，适合本地化推广','算法推荐机制下，内容质量比粉丝量更重要']
+  },
+  { id:'kuaishou', name:'快手', type:'短视频+直播平台', color:'#ff4906',
+    desc:'快手科技旗下平台，下沉市场强，社区氛围浓厚',
+    stats:{ notes:6200, avgInteraction:8500, hotRate:'12%', mainForm:'视频为主' },
+    posts:[
+      { title:'农村大姐做了一桌菜｜看着就饿了', likes:280000, collects:45000, comments:35000, type:'视频', insight:'乡村美食类真实感强，评论互动率最高' },
+      { title:'老师傅教你5个实用技能｜学会受益终生', likes:150000, collects:180000, comments:12000, type:'视频', insight:'实用技巧类收藏率远超点赞，工具价值突出' },
+      { title:'直播间最搞笑的10个瞬间合集', likes:320000, collects:28000, comments:42000, type:'视频', insight:'直播切片二创是快手特色，评论区氛围活跃' },
+      { title:'摆摊第30天终于赚钱了！创业记录', likes:180000, collects:95000, comments:25000, type:'视频', insight:'创业/小生意类真人故事感染力强，引发共鸣' },
+      { title:'赶海收获20斤海鲜！运气爆棚', likes:250000, collects:35000, comments:28000, type:'视频', insight:'户外赶海类视觉冲击+收获感双重吸引' },
+      { title:'这道家常菜太下饭了，做了10次了', likes:120000, collects:160000, comments:8500, type:'视频', insight:'家常菜教程收藏率极高，复购属性强' },
+    ],
+    strategy:{ content:'真实生活+实用技能为核心，强信任感', form:'视频90%/图文10%', hook:'农村生活、实用技巧、搞笑日常、美食', frequency:'日均30-60条爆款' },
+    takeaway:['真实感是快手核心优势，过度包装反而效果差','实用技巧类内容收藏率最高，长尾流量好','直播切片是独特内容形式，可降低内容生产成本','下沉市场用户更看重实用价值和性价比信息']
+  },
+  { id:'bilibili', name:'B站', type:'中长视频+社区平台', color:'#00a1d6',
+    desc:'年轻人聚集的视频社区，弹幕文化独特，知识区崛起',
+    stats:{ notes:7800, avgInteraction:9500, hotRate:'14%', mainForm:'视频为主' },
+    posts:[
+      { title:'10分钟了解量子力学｜硬核科普', likes:180000, collects:250000, comments:18000, type:'视频', insight:'知识区内容收藏率极高，用户学习意愿强' },
+      { title:'全站最火鬼畜！100万播放达成', likes:350000, collects:45000, comments:55000, type:'视频', insight:'鬼畜内容弹幕互动率最高，社区传播力极强' },
+      { title:'这部番看了5遍还想看｜催泪向混剪', likes:220000, collects:180000, comments:25000, type:'视频', insight:'动漫混剪情感共鸣强，引导用户追番' },
+      { title:'花3000元组装电脑｜从零开始教学', likes:150000, collects:280000, comments:22000, type:'视频', insight:'教学类内容收藏率远超其他类型，工具属性最强' },
+      { title:'大学期末复习第7天｜要秃了', likes:280000, collects:35000, comments:45000, type:'视频', insight:'大学生活类引发群体共鸣，弹幕刷屏效应明显' },
+      { title:'用100行代码做了一个小游戏', likes:120000, collects:190000, comments:15000, type:'视频', insight:'编程/科技类吸引高质量用户，收藏学习意愿强' },
+    ],
+    strategy:{ content:'中长视频为主，知识输出+社区互动是核心', form:'视频85%/图文15%', hook:'知识科普、鬼畜、动漫、数码科技', frequency:'日均20-40条爆款' },
+    takeaway:['B站用户收藏意愿极高，知识/教学类内容收藏率是其他平台2-3倍','弹幕文化是独特互动形式，内容要预留弹幕互动点','中长视频允许深度内容，适合品牌故事和产品详解','年轻用户对广告敏感度高，软性植入比硬广效果好']
+  },
 ];
 
 function renderCompOverview() {
@@ -21226,25 +21284,26 @@ function renderComparison() {
   var dims = ['内容策略','主要形式','核心钩子','发布频率','笔记量','均互动','爆款率'];
   var comps = COMPETITORS.filter(function(c) { return c.id !== 'other'; });
   document.getElementById('compContent').innerHTML =
-    '<table class="comp-strategy-table">' +
-      '<thead><tr><th>维度</th>' + comps.map(function(c) { return '<th style="color:' + c.color + '">' + c.name + '</th>'; }).join('') + '</tr></thead>' +
+    '<table class="comp-strategy-table" style="display:block;overflow-x:auto">' +
+      '<thead><tr><th>维度</th>' + comps.map(function(c) { return '<th style="color:' + c.color + ';white-space:nowrap">' + c.name + '</th>'; }).join('') + '</tr></thead>' +
       '<tbody>' + dims.map(function(d) {
-        return '<tr><td style="font-weight:600">' + d + '</td>' + comps.map(function(c) {
+        return '<tr><td style="font-weight:600;white-space:nowrap">' + d + '</td>' + comps.map(function(c) {
           var map = { '内容策略':c.strategy.content, '主要形式':c.strategy.form, '核心钩子':c.strategy.hook, '发布频率':c.strategy.frequency, '笔记量':formatNum(c.stats.notes), '均互动':formatNum(c.stats.avgInteraction), '爆款率':c.stats.hotRate };
           return '<td>' + map[d] + '</td>';
         }).join('') + '</tr>';
       }).join('') +
       '</tbody></table>' +
     '<div class="comp-insight-box" style="margin-top:20px">' +
-      '<h4>🎯 竞品分析总结 & 行动建议</h4>' +
+      '<h4>🎯 全渠道竞品分析总结 & 行动建议</h4>' +
       '<ul>' +
-        '<li><b>书单/清单型内容是全品类最强形式</b> — 番茄小说的书单收藏率最高，橙光的推荐合集同样表现好，我们也应该主推「推荐N部」型内容</li>' +
+        '<li><b>各平台内容形式差异显著</b> — 抖音/快手以短视频为王(90%+)，B站偏中长视频，小红书图文视频各半，素材制作需因平台制宜</li>' +
+        '<li><b>抖音前3秒决定生死</b> — 变装、挑战类内容传播最猛，UGC裂变效应远超其他平台，适合做话题营销和品牌挑战赛</li>' +
+        '<li><b>快手真实感>精致感</b> — 农村生活、实用技巧类内容效果最好，过度包装反而降低信任度，适合做真人测评和生活化种草</li>' +
+        '<li><b>B站知识类收藏率是其他平台2-3倍</b> — 教学/科普/教程类内容收藏量远超点赞，品牌可通过知识输出建立权威，长尾效应显著</li>' +
+        '<li><b>小红书书单/清单型最强</b> — 番茄小说的书单收藏率最高，「推荐N部/件」型内容适合全平台复用</li>' +
         '<li><b>男主颜值/立绘是女性向产品的第一吸引力</b> — 橙光、猫箱的高互动内容都围绕角色展开，素材要精选高颜值画面</li>' +
-        '<li><b>视频更适合展示剧情和画面品质</b> — 易次元、猫箱的视频内容互动量普遍高于图文，我们的视频素材占比应提升</li>' +
-        '<li><b>「小众宝藏」定位是差异化利器</b> — 猫箱的爆款率最高(15%)，正是因为小众标签激发探索欲</li>' +
-        '<li><b>免费/零氪标签显著降低决策门槛</b> — 番茄的免费、橙光的零氪都是强转化钩子</li>' +
-        '<li><b>竞品对比内容自带话题性</b> — 各家的对比型内容评论互动都最高，可主动制造对比话题</li>' +
-        '<li><b>攻略/结局型内容生命周期最长</b> — 搜索流量持续，适合做长尾SEO内容</li>' +
+        '<li><b>竞品对比内容全平台通用</b> — 各平台的对比型内容评论互动都最高，可主动制造跨平台对比话题</li>' +
+        '<li><b>下沉市场vs年轻市场需差异化运营</b> — 快手用户重性价比和实用，B站用户重创意和深度，抖音用户重娱乐和视觉冲击</li>' +
       '</ul>' +
     '</div>';
 }
